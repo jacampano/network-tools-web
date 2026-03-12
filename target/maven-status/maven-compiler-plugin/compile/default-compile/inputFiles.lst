@@ -1,0 +1,8 @@
+/Users/jacampano/sandbox/network-tools-web/src/main/java/com/example/nettools/NetworkToolsWebApplication.java
+/Users/jacampano/sandbox/network-tools-web/src/main/java/com/example/nettools/config/CommandExecutionProperties.java
+/Users/jacampano/sandbox/network-tools-web/src/main/java/com/example/nettools/config/PropertiesConfig.java
+/Users/jacampano/sandbox/network-tools-web/src/main/java/com/example/nettools/controller/WebController.java
+/Users/jacampano/sandbox/network-tools-web/src/main/java/com/example/nettools/model/CommandRequest.java
+/Users/jacampano/sandbox/network-tools-web/src/main/java/com/example/nettools/model/CommandResult.java
+/Users/jacampano/sandbox/network-tools-web/src/main/java/com/example/nettools/model/ToolType.java
+/Users/jacampano/sandbox/network-tools-web/src/main/java/com/example/nettools/service/NetworkCommandService.java
