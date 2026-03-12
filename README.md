@@ -1,25 +1,69 @@
 # network-tools-web
 
-Aplicacion Spring Boot + Thymeleaf para ejecutar diagnosticos de red de forma controlada dentro de un contenedor.
+Aplicacion web `Spring Boot + Thymeleaf` para diagnostico de conectividad y pruebas de cliente dentro de un namespace (por ejemplo en OpenShift).
 
-## Funcionalidades iniciales
-- `PING`
-- `TRACEROUTE`
-- `NSLOOKUP`
-- `TCP_CHECK` (via `nc -vz host puerto`)
+## Funcionalidades
 
-## Seguridad aplicada
-- Lista blanca de comandos (no hay ejecucion libre)
-- Validacion de entrada (host/IP, puerto, intentos)
-- Timeout global configurable (`app.exec.timeout-seconds`)
-- Proceso sin privilegios root en el contenedor
+### 1) Network Tools Console
+- `PING` con numero de intentos.
+- `TRACEROUTE` con:
+  - numero maximo de saltos
+  - timeout por salto
+- `NSLOOKUP`.
+- `TCP_CHECK` (`nc -vz host puerto`).
+
+### 2) Clientes
+- `LDAP`:
+  - host, puerto, timeout
+  - base DN, bind DN/password opcionales
+  - filtro de busqueda
+  - SSL o StartTLS
+- `CORREO (SMTP)`:
+  - host, puerto, timeout
+  - usuario/password opcionales
+  - SSL o STARTTLS
+- `BBDD (JDBC)`:
+  - motores: `Oracle`, `MySQL`, `Postgres`, `SQL Server`
+  - formulario adaptado por motor
+  - prueba de conexion JDBC
+
+## Seguridad y control
+- Lista blanca de comandos de red (sin shell libre).
+- Validacion de entradas en formularios.
+- Timeout de ejecucion configurable en `application.yml`:
+  - `app.exec.timeout-seconds`
+- Contenedor ejecutado sin root (`USER 1001`).
+
+## Trazas y observabilidad
+- Se registran en logs las acciones principales:
+  - inicio y fin de diagnosticos de red
+  - inicio y fin de pruebas LDAP/SMTP/BBDD
+  - errores de validacion, timeout y fallos de conexion
+- No se registran credenciales sensibles (passwords) en logs.
+
+## Requisitos
+- Java 17
+- Maven 3.9+
+- Docker (opcional)
 
 ## Ejecutar en local
 ```bash
 mvn spring-boot:run
 ```
 
-## Construir imagen
+Aplicacion disponible en `http://localhost:8080`.
+
+## Ejecutar tests
+```bash
+mvn test
+```
+
+## Construir jar
+```bash
+mvn package
+```
+
+## Construir imagen Docker
 ```bash
 docker build -t network-tools-web:dev .
 ```
@@ -29,4 +73,9 @@ docker build -t network-tools-web:dev .
 docker run --rm -p 8080:8080 network-tools-web:dev
 ```
 
-Abre `http://localhost:8080`.
+## Herramientas de red incluidas en la imagen
+- `iputils-ping`
+- `traceroute`
+- `dnsutils`
+- `telnet`
+- `netcat-openbsd`

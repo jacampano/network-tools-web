@@ -10,10 +10,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class NetworkCommandService {
+
+    private static final Logger log = LoggerFactory.getLogger(NetworkCommandService.class);
 
     private final CommandExecutionProperties executionProperties;
 
@@ -22,24 +26,29 @@ public class NetworkCommandService {
     }
 
     public CommandResult execute(CommandRequest request) {
+        log.info("Inicio ejecucion herramienta de red: tool={}, target={}", request.getTool(), request.getTarget());
         validateRequest(request);
 
         List<String> cmd = toCommand(request);
+        int timeoutSeconds = resolveExecutionTimeoutSeconds(request);
+        log.info("Comando preparado: command='{}', timeoutSeconds={}", String.join(" ", cmd), timeoutSeconds);
         ProcessBuilder builder = new ProcessBuilder(cmd);
         builder.redirectErrorStream(true);
 
         try {
             Process process = builder.start();
             boolean finished = process.waitFor(
-                executionProperties.getTimeoutSeconds(),
+                timeoutSeconds,
                 TimeUnit.SECONDS
             );
 
             if (!finished) {
                 process.destroyForcibly();
+                log.warn("Comando de red finalizado por timeout: command='{}', timeoutSeconds={}",
+                    String.join(" ", cmd), timeoutSeconds);
                 return new CommandResult(String.join(" ", cmd), -1,
                     "El comando supero el timeout de "
-                        + executionProperties.getTimeoutSeconds() + " segundos.", true);
+                        + timeoutSeconds + " segundos.", true);
             }
 
             String output;
@@ -50,13 +59,16 @@ public class NetworkCommandService {
                 output = reader.lines().reduce("", (acc, line) -> acc + line + System.lineSeparator());
             }
 
-            return new CommandResult(
+            CommandResult result = new CommandResult(
                 String.join(" ", cmd),
                 process.exitValue(),
                 output.isBlank() ? "(sin salida)" : output,
                 false
             );
+            log.info("Comando de red finalizado: command='{}', exitCode={}", result.command(), result.exitCode());
+            return result;
         } catch (Exception ex) {
+            log.error("Error ejecutando comando de red: command='{}', message={}", String.join(" ", cmd), ex.getMessage(), ex);
             return new CommandResult(
                 String.join(" ", cmd),
                 -1,
@@ -73,11 +85,21 @@ public class NetworkCommandService {
         if (request.getTool() != ToolType.TCP_CHECK && request.getPort() != null) {
             request.setPort(null);
         }
+        if (request.getTool() != ToolType.TRACEROUTE) {
+            if (request.getTracerouteMaxHops() == null) {
+                request.setTracerouteMaxHops(20);
+            }
+            if (request.getTracerouteTimeoutSeconds() == null) {
+                request.setTracerouteTimeoutSeconds(3);
+            }
+        }
     }
 
     private List<String> toCommand(CommandRequest request) {
         String target = request.getTarget().trim();
         int count = request.getCount() != null ? request.getCount() : 4;
+        int tracerouteMaxHops = request.getTracerouteMaxHops() != null ? request.getTracerouteMaxHops() : 20;
+        int tracerouteTimeout = request.getTracerouteTimeoutSeconds() != null ? request.getTracerouteTimeoutSeconds() : 3;
         List<String> cmd = new ArrayList<>();
 
         switch (request.getTool()) {
@@ -90,7 +112,9 @@ public class NetworkCommandService {
             case TRACEROUTE -> {
                 cmd.add("traceroute");
                 cmd.add("-m");
-                cmd.add("20");
+                cmd.add(String.valueOf(tracerouteMaxHops));
+                cmd.add("-w");
+                cmd.add(String.valueOf(tracerouteTimeout));
                 cmd.add(target);
             }
             case NSLOOKUP -> {
@@ -109,5 +133,19 @@ public class NetworkCommandService {
         }
 
         return cmd;
+    }
+
+    private int resolveExecutionTimeoutSeconds(CommandRequest request) {
+        int defaultTimeout = executionProperties.getTimeoutSeconds();
+
+        if (request.getTool() != ToolType.TRACEROUTE) {
+            return defaultTimeout;
+        }
+
+        int maxHops = request.getTracerouteMaxHops() != null ? request.getTracerouteMaxHops() : 20;
+        int perHopTimeout = request.getTracerouteTimeoutSeconds() != null ? request.getTracerouteTimeoutSeconds() : 3;
+
+        int calculated = maxHops * perHopTimeout;
+        return Math.max(1, calculated);
     }
 }

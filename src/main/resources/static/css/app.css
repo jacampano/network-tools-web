@@ -53,6 +53,78 @@ h1, h2 {
   gap: .6rem;
 }
 
+.tabs {
+  display: flex;
+  gap: .6rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: .7rem;
+}
+
+.tab {
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  padding: .45rem .85rem;
+  font-weight: 600;
+}
+
+.tab.is-active {
+  color: var(--text);
+  background: #153656;
+  border-color: #2c6aa1;
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.is-active {
+  display: block;
+}
+
+.row-2 {
+  display: grid;
+  gap: .6rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.params-card {
+  border: 1px solid #224262;
+  border-radius: 12px;
+  padding: .8rem;
+  background: rgba(8, 19, 31, .7);
+  display: grid;
+  gap: .45rem;
+}
+
+.switches {
+  display: grid;
+  gap: .6rem;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  border: 1px solid #224262;
+  border-radius: 10px;
+  background: rgba(8, 19, 31, .7);
+  padding: .65rem .75rem;
+  color: var(--text);
+}
+
+.switch input {
+  width: auto;
+  margin: 0;
+}
+
+.is-hidden {
+  display: none;
+}
+
 label {
   font-size: .9rem;
   color: var(--muted);

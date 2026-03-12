@@ -26,6 +26,14 @@ public class CommandRequest {
     @Max(value = 10, message = "Maximo 10 intentos")
     private Integer count = 4;
 
+    @Min(value = 1, message = "Minimo 1 salto")
+    @Max(value = 64, message = "Maximo 64 saltos")
+    private Integer tracerouteMaxHops = 20;
+
+    @Min(value = 1, message = "Timeout minimo 1 segundo")
+    @Max(value = 20, message = "Timeout maximo 20 segundos")
+    private Integer tracerouteTimeoutSeconds = 3;
+
     public ToolType getTool() {
         return tool;
     }
@@ -56,5 +64,21 @@ public class CommandRequest {
 
     public void setCount(Integer count) {
         this.count = count;
+    }
+
+    public Integer getTracerouteMaxHops() {
+        return tracerouteMaxHops;
+    }
+
+    public void setTracerouteMaxHops(Integer tracerouteMaxHops) {
+        this.tracerouteMaxHops = tracerouteMaxHops;
+    }
+
+    public Integer getTracerouteTimeoutSeconds() {
+        return tracerouteTimeoutSeconds;
+    }
+
+    public void setTracerouteTimeoutSeconds(Integer tracerouteTimeoutSeconds) {
+        this.tracerouteTimeoutSeconds = tracerouteTimeoutSeconds;
     }
 }

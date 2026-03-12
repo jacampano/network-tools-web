@@ -6,39 +6,226 @@
     <title>Network Tools Console</title>
     <link rel="stylesheet" th:href="@{/css/app.css}" />
 </head>
-<body>
+<body th:attr="data-active-tab=${activeTab ?: 'network-tools-console'},data-active-client=${activeClient ?: 'LDAP'},data-active-db=${activeDbType ?: 'POSTGRES'}">
 <main class="layout">
     <section class="panel">
-        <h1>Network Tools Console</h1>
-        <p class="subtitle">Diagnostico de conectividad dentro del namespace.</p>
+        <h1>Diagnostics Workspace</h1>
+        <p class="subtitle">Herramientas de red y clientes para diagnostico dentro del namespace.</p>
 
-        <form th:action="@{/run}" th:object="${request}" method="post" class="tool-form">
-            <label for="tool">Herramienta</label>
-            <select id="tool" th:field="*{tool}">
-                <option th:each="tool : ${tools}" th:value="${tool}" th:text="${tool}"></option>
-            </select>
-            <p class="field-error" th:if="${#fields.hasErrors('tool')}" th:errors="*{tool}"></p>
+        <nav class="tabs" aria-label="Tool categories">
+            <button class="tab" type="button" data-tab="network-tools-console">Network Tools Console</button>
+            <button class="tab" type="button" data-tab="clients">Clientes</button>
+        </nav>
 
-            <label for="target">Destino (host/IP)</label>
-            <input id="target" type="text" th:field="*{target}" placeholder="ej: api.midominio.local" />
-            <p class="field-error" th:if="${#fields.hasErrors('target')}" th:errors="*{target}"></p>
+        <section class="tab-content" id="network-tools-console">
+            <form th:action="@{/run}" th:object="${request}" method="post" class="tool-form">
+                <label for="tool">Herramienta</label>
+                <select id="tool" th:field="*{tool}">
+                    <option th:each="tool : ${tools}" th:value="${tool}" th:text="${tool}"></option>
+                </select>
+                <p class="field-error" th:if="${#fields.hasErrors('tool')}" th:errors="*{tool}"></p>
 
-            <label for="count">Intentos (ping)</label>
-            <input id="count" type="number" min="1" max="10" th:field="*{count}" />
-            <p class="field-error" th:if="${#fields.hasErrors('count')}" th:errors="*{count}"></p>
+                <div class="params-card param-block" data-tools="PING,TRACEROUTE,NSLOOKUP,TCP_CHECK">
+                    <label for="target">Destino (host/IP)</label>
+                    <input id="target" type="text" th:field="*{target}" placeholder="api.midominio.local" />
+                    <p class="field-error" th:if="${#fields.hasErrors('target')}" th:errors="*{target}"></p>
+                </div>
 
-            <label for="port">Puerto (solo TCP_CHECK)</label>
-            <input id="port" type="number" min="1" max="65535" th:field="*{port}" placeholder="443" />
-            <p class="field-error" th:if="${#fields.hasErrors('port')}" th:errors="*{port}"></p>
+                <div class="params-card param-block" data-tools="PING">
+                    <label for="count">Intentos (solo PING)</label>
+                    <input id="count" type="number" min="1" max="10" th:field="*{count}" />
+                    <p class="field-error" th:if="${#fields.hasErrors('count')}" th:errors="*{count}"></p>
+                </div>
 
-            <button type="submit">Ejecutar diagnostico</button>
-        </form>
+                <div class="row-2 param-block" data-tools="TRACEROUTE">
+                    <div class="params-card">
+                        <label for="tracerouteMaxHops">Saltos maximos (TRACEROUTE)</label>
+                        <input id="tracerouteMaxHops" type="number" min="1" max="64" th:field="*{tracerouteMaxHops}" />
+                        <p class="field-error" th:if="${#fields.hasErrors('tracerouteMaxHops')}" th:errors="*{tracerouteMaxHops}"></p>
+                    </div>
+                    <div class="params-card">
+                        <label for="tracerouteTimeoutSeconds">Timeout por salto (segundos)</label>
+                        <input id="tracerouteTimeoutSeconds" type="number" min="1" max="20" th:field="*{tracerouteTimeoutSeconds}" />
+                        <p class="field-error" th:if="${#fields.hasErrors('tracerouteTimeoutSeconds')}" th:errors="*{tracerouteTimeoutSeconds}"></p>
+                    </div>
+                </div>
 
-        <p class="global-error" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+                <div class="params-card param-block" data-tools="TCP_CHECK">
+                    <label for="port">Puerto (solo TCP_CHECK)</label>
+                    <input id="port" type="number" min="1" max="65535" th:field="*{port}" placeholder="443" />
+                    <p class="field-error" th:if="${#fields.hasErrors('port')}" th:errors="*{port}"></p>
+                </div>
+
+                <button type="submit">Ejecutar diagnostico de red</button>
+            </form>
+            <p class="global-error" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+        </section>
+
+        <section class="tab-content" id="clients">
+            <div class="tool-form">
+                <label for="clientTypeSelector">Cliente</label>
+                <select id="clientTypeSelector">
+                    <option th:each="clientType : ${clientTypes}" th:value="${clientType}" th:text="${clientType}" th:selected="${clientType.name() == (activeClient ?: 'LDAP')}"></option>
+                </select>
+            </div>
+
+            <div class="client-panel" data-client="LDAP" th:classappend="${(activeClient ?: 'LDAP') == 'LDAP'} ? '' : ' is-hidden'">
+                <form th:action="@{/clients/ldap}" th:object="${ldapRequest}" method="post" class="tool-form">
+                    <div class="params-card">
+                        <label for="ldapHost">Host LDAP</label>
+                        <input id="ldapHost" type="text" th:field="*{host}" placeholder="ldap.midominio.local" />
+                        <p class="field-error" th:if="${#fields.hasErrors('host')}" th:errors="*{host}"></p>
+                    </div>
+
+                    <div class="row-2">
+                        <div class="params-card">
+                            <label for="ldapPort">Puerto</label>
+                            <input id="ldapPort" type="number" min="1" max="65535" th:field="*{port}" />
+                            <p class="field-error" th:if="${#fields.hasErrors('port')}" th:errors="*{port}"></p>
+                        </div>
+                        <div class="params-card">
+                            <label for="ldapTimeout">Timeout (ms)</label>
+                            <input id="ldapTimeout" type="number" min="1000" max="30000" th:field="*{timeoutMs}" />
+                            <p class="field-error" th:if="${#fields.hasErrors('timeoutMs')}" th:errors="*{timeoutMs}"></p>
+                        </div>
+                    </div>
+
+                    <div class="params-card">
+                        <label for="ldapBaseDn">Base DN</label>
+                        <input id="ldapBaseDn" type="text" th:field="*{baseDn}" placeholder="dc=midominio,dc=local" />
+                        <p class="field-error" th:if="${#fields.hasErrors('baseDn')}" th:errors="*{baseDn}"></p>
+                    </div>
+
+                    <div class="params-card">
+                        <label for="ldapBindDn">Bind DN (opcional)</label>
+                        <input id="ldapBindDn" type="text" th:field="*{bindDn}" placeholder="cn=admin,dc=midominio,dc=local" />
+                    </div>
+
+                    <div class="params-card">
+                        <label for="ldapBindPassword">Password (opcional)</label>
+                        <input id="ldapBindPassword" type="password" th:field="*{bindPassword}" autocomplete="off" />
+                    </div>
+
+                    <div class="params-card">
+                        <label for="ldapSearchFilter">Filtro de busqueda</label>
+                        <input id="ldapSearchFilter" type="text" th:field="*{searchFilter}" placeholder="(uid=jacampano)" />
+                    </div>
+
+                    <div class="switches">
+                        <label class="switch"><input type="checkbox" th:field="*{sslEnabled}" /> Usar SSL (LDAPS)</label>
+                        <label class="switch"><input type="checkbox" th:field="*{startTlsEnabled}" /> Usar StartTLS</label>
+                    </div>
+
+                    <button type="submit">Probar cliente LDAP</button>
+                    <p class="global-error" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+                </form>
+            </div>
+
+            <div class="client-panel" data-client="MAIL" th:classappend="${(activeClient ?: 'LDAP') == 'MAIL'} ? '' : ' is-hidden'">
+                <form th:action="@{/clients/mail}" th:object="${mailRequest}" method="post" class="tool-form">
+                    <div class="params-card">
+                        <label for="smtpHost">Servidor SMTP</label>
+                        <input id="smtpHost" type="text" th:field="*{host}" placeholder="smtp.midominio.local" />
+                        <p class="field-error" th:if="${#fields.hasErrors('host')}" th:errors="*{host}"></p>
+                    </div>
+
+                    <div class="row-2">
+                        <div class="params-card">
+                            <label for="smtpPort">Puerto</label>
+                            <input id="smtpPort" type="number" min="1" max="65535" th:field="*{port}" />
+                            <p class="field-error" th:if="${#fields.hasErrors('port')}" th:errors="*{port}"></p>
+                        </div>
+                        <div class="params-card">
+                            <label for="smtpTimeout">Timeout (ms)</label>
+                            <input id="smtpTimeout" type="number" min="1000" max="30000" th:field="*{timeoutMs}" />
+                            <p class="field-error" th:if="${#fields.hasErrors('timeoutMs')}" th:errors="*{timeoutMs}"></p>
+                        </div>
+                    </div>
+
+                    <div class="params-card">
+                        <label for="smtpUser">Usuario SMTP (opcional)</label>
+                        <input id="smtpUser" type="text" th:field="*{username}" placeholder="usuario@midominio.local" />
+                    </div>
+
+                    <div class="params-card">
+                        <label for="smtpPassword">Password SMTP (opcional)</label>
+                        <input id="smtpPassword" type="password" th:field="*{password}" autocomplete="off" />
+                    </div>
+
+                    <div class="switches">
+                        <label class="switch"><input type="checkbox" th:field="*{sslEnabled}" /> Usar SSL</label>
+                        <label class="switch"><input type="checkbox" th:field="*{startTlsEnabled}" /> Usar STARTTLS</label>
+                    </div>
+
+                    <button type="submit">Probar cliente CORREO</button>
+                    <p class="global-error" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+                </form>
+            </div>
+
+            <div class="client-panel" data-client="DATABASE" th:classappend="${(activeClient ?: 'LDAP') == 'DATABASE'} ? '' : ' is-hidden'">
+                <form th:action="@{/clients/database}" th:object="${databaseRequest}" method="post" class="tool-form">
+                    <div class="params-card">
+                        <label for="databaseTypeSelector">Motor de base de datos</label>
+                        <select id="databaseTypeSelector" th:field="*{databaseType}">
+                            <option th:each="databaseType : ${databaseTypes}" th:value="${databaseType}" th:text="${databaseType}"></option>
+                        </select>
+                        <p class="field-error" th:if="${#fields.hasErrors('databaseType')}" th:errors="*{databaseType}"></p>
+                    </div>
+
+                    <div class="params-card">
+                        <label for="dbHost">Host BBDD</label>
+                        <input id="dbHost" type="text" th:field="*{host}" placeholder="db.midominio.local" />
+                        <p class="field-error" th:if="${#fields.hasErrors('host')}" th:errors="*{host}"></p>
+                    </div>
+
+                    <div class="row-2">
+                        <div class="params-card">
+                            <label for="dbPort">Puerto</label>
+                            <input id="dbPort" type="number" min="1" max="65535" th:field="*{port}" />
+                            <p class="field-error" th:if="${#fields.hasErrors('port')}" th:errors="*{port}"></p>
+                        </div>
+                        <div class="params-card">
+                            <label for="dbTimeout">Timeout (ms)</label>
+                            <input id="dbTimeout" type="number" min="1000" max="30000" th:field="*{timeoutMs}" />
+                            <p class="field-error" th:if="${#fields.hasErrors('timeoutMs')}" th:errors="*{timeoutMs}"></p>
+                        </div>
+                    </div>
+
+                    <div class="params-card db-block" data-db="MYSQL,POSTGRES,SQLSERVER">
+                        <label for="dbName">Nombre de base de datos</label>
+                        <input id="dbName" type="text" th:field="*{databaseName}" placeholder="appdb" />
+                    </div>
+
+                    <div class="params-card db-block" data-db="ORACLE">
+                        <label for="dbServiceName">Service Name (Oracle)</label>
+                        <input id="dbServiceName" type="text" th:field="*{serviceName}" placeholder="ORCLCDB" />
+                    </div>
+
+                    <div class="params-card">
+                        <label for="dbUser">Usuario</label>
+                        <input id="dbUser" type="text" th:field="*{username}" placeholder="app_user" />
+                        <p class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></p>
+                    </div>
+
+                    <div class="params-card">
+                        <label for="dbPassword">Password</label>
+                        <input id="dbPassword" type="password" th:field="*{password}" autocomplete="off" />
+                        <p class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></p>
+                    </div>
+
+                    <div class="switches">
+                        <label class="switch"><input type="checkbox" th:field="*{sslEnabled}" /> Usar SSL/TLS</label>
+                    </div>
+
+                    <button type="submit">Probar conexion BBDD</button>
+                    <p class="global-error" th:if="${#fields.hasGlobalErrors()}" th:each="err : ${#fields.globalErrors()}" th:text="${err}"></p>
+                </form>
+            </div>
+        </section>
     </section>
 
     <section class="panel output" th:if="${result != null}">
-        <h2>Resultado</h2>
+        <h2>Resultado red</h2>
         <div class="meta">
             <span><strong>Comando:</strong> <code th:text="${result.command}"></code></span>
             <span><strong>Exit:</strong> <span th:text="${result.exitCode}"></span></span>
@@ -46,6 +233,122 @@
         </div>
         <pre th:text="${result.output}"></pre>
     </section>
+
+    <section class="panel output" th:if="${clientResult != null}">
+        <h2 th:text="'Resultado cliente ' + ${clientResult.client}"></h2>
+        <div class="meta">
+            <span><strong>Estado:</strong> <span th:text="${clientResult.success ? 'OK' : 'ERROR'}"></span></span>
+        </div>
+        <pre th:text="${clientResult.details}"></pre>
+    </section>
 </main>
+<script>
+    (function() {
+        const body = document.body;
+        const initialTab = body.dataset.activeTab || 'network-tools-console';
+        const initialClient = body.dataset.activeClient || 'LDAP';
+        const initialDb = body.dataset.activeDb || 'POSTGRES';
+
+        const tabButtons = document.querySelectorAll('.tab[data-tab]');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        function selectTab(tabId) {
+            tabButtons.forEach((button) => {
+                button.classList.toggle('is-active', button.dataset.tab === tabId);
+            });
+            tabContents.forEach((panel) => {
+                panel.classList.toggle('is-active', panel.id === tabId);
+            });
+        }
+
+        tabButtons.forEach((button) => {
+            button.addEventListener('click', () => selectTab(button.dataset.tab));
+        });
+        selectTab(initialTab);
+
+        const toolSelect = document.getElementById('tool');
+        const toolBlocks = document.querySelectorAll('.param-block');
+
+        function toggleToolFields() {
+            if (!toolSelect || toolBlocks.length === 0) {
+                return;
+            }
+            const selectedTool = toolSelect.value;
+            toolBlocks.forEach((block) => {
+                const tools = (block.dataset.tools || '').split(',').map((v) => v.trim());
+                const visible = tools.includes(selectedTool);
+                block.classList.toggle('is-hidden', !visible);
+                block.querySelectorAll('input, select, textarea').forEach((field) => {
+                    field.disabled = !visible;
+                });
+            });
+        }
+
+        if (toolSelect) {
+            toolSelect.addEventListener('change', toggleToolFields);
+            toggleToolFields();
+        }
+
+        const clientSelector = document.getElementById('clientTypeSelector');
+        const clientPanels = document.querySelectorAll('.client-panel');
+
+        function toggleClientPanels(clientType) {
+            clientPanels.forEach((panel) => {
+                const visible = panel.dataset.client === clientType;
+                panel.classList.toggle('is-hidden', !visible);
+                panel.querySelectorAll('input, select, textarea, button').forEach((field) => {
+                    field.disabled = !visible;
+                });
+            });
+        }
+
+        if (clientSelector) {
+            const bootClient = Array.from(clientSelector.options).some((opt) => opt.value === initialClient)
+                ? initialClient
+                : clientSelector.value;
+            clientSelector.value = bootClient;
+            clientSelector.addEventListener('change', () => toggleClientPanels(clientSelector.value));
+            toggleClientPanels(bootClient);
+        }
+
+        const dbTypeSelector = document.getElementById('databaseTypeSelector');
+        const dbBlocks = document.querySelectorAll('.db-block');
+        const dbPortInput = document.getElementById('dbPort');
+
+        function defaultPortFor(dbType) {
+            switch (dbType) {
+                case 'MYSQL': return 3306;
+                case 'POSTGRES': return 5432;
+                case 'SQLSERVER': return 1433;
+                case 'ORACLE': return 1521;
+                default: return 5432;
+            }
+        }
+
+        function toggleDbFields(dbType, updatePort) {
+            dbBlocks.forEach((block) => {
+                const types = (block.dataset.db || '').split(',').map((v) => v.trim());
+                const visible = types.includes(dbType);
+                block.classList.toggle('is-hidden', !visible);
+                block.querySelectorAll('input, select, textarea').forEach((field) => {
+                    field.disabled = !visible;
+                });
+            });
+
+            if (updatePort && dbPortInput) {
+                dbPortInput.value = defaultPortFor(dbType);
+            }
+        }
+
+        if (dbTypeSelector) {
+            const bootDb = Array.from(dbTypeSelector.options).some((opt) => opt.value === initialDb)
+                ? initialDb
+                : dbTypeSelector.value;
+            dbTypeSelector.value = bootDb;
+            toggleDbFields(bootDb, false);
+            dbTypeSelector.addEventListener('change', () => toggleDbFields(dbTypeSelector.value, true));
+        }
+    })();
+</script>
 </body>
 </html>
